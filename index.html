@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scroll-Driven Text Masking Effect</title>
+    
+    <style>
+        /*
+         * ===================================================
+         * 1. GLOBAL STYLES & SETUP
+         * ===================================================
+         */
+        body {
+            margin: 0;
+            font-family: sans-serif;
+            background-color: #000000; /* Dark background for better contrast */
+            color: #ffffff;
+            /* Extra padding to see the scroll effect clearly */
+            padding-top: 100vh; 
+            padding-bottom: 100vh; 
+        }
+
+        .spacer {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+        }
+
+        /*
+         * ===================================================
+         * 2. SCROLL AREA & TEXT STYLES
+         * ===================================================
+         */
+        #scroll-area {
+            /* This defines the length of the scroll needed to complete the animation */
+            height: 300vh;
+            position: relative;
+            background-color: #000000; /* Ensures container is dark */
+        }
+
+        #masked-text {
+            /* Position the text fixed in the center while scrolling */
+            position: sticky;
+            top: 50%;
+            left: 50%;
+            /* Initial translate to center the element based on its size */
+            transform: translate(-50%, -50%) scale(1); 
+            
+            /* Text appearance */
+            font-size: 15vw;
+            font-weight: 900;
+            line-height: 1;
+            text-align: center;
+            
+            /* Add transition for smoother initial effect on slower browsers */
+            transition: transform 0.05s ease-out; 
+
+            /* --- The Text Masking CSS --- */
+            /* Using a gradient as the background for simplicity/testing */
+            background: linear-gradient(45deg, #ff7e5f, #feb47b);
+            /* To use an image: 
+            background-image: url('https://source.unsplash.com/random/1600x900?abstract'); 
+            background-size: cover; */
+
+            /* Make text transparent and clip the background to the text shape */
+            background-clip: text;
+            -webkit-background-clip: text; /* Safari compatibility */
+            color: transparent;
+            -webkit-text-fill-color: transparent; /* Safari compatibility */
+            
+            /* Optional: Add a subtle outline for visibility */
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.1); 
+        }
+    </style>
+</head>
+<body>
+
+    <div class="spacer">Start Scrolling Down!</div>
+
+    <section id="scroll-area">
+        <h1 id="masked-text">SCROLL ME</h1>
+    </section>
+
+    <div class="spacer">Animation Complete. Keep Scrolling...</div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const scrollArea = document.getElementById('scroll-area');
+            const maskedText = document.getElementById('masked-text');
+
+            if (!scrollArea || !maskedText) return;
+
+            // Define the min and max scale for the animation
+            const MIN_SCALE = 1;
+            const MAX_SCALE = 3; 
+            const SCALE_RANGE = MAX_SCALE - MIN_SCALE;
+
+            // This function calculates the scroll progress and applies the scale transform.
+            const animateOnScroll = () => {
+                // Get the position of the scroll area relative to the viewport
+                const rect = scrollArea.getBoundingClientRect();
+
+                // Get the total visible height of the window
+                const viewportHeight = window.innerHeight;
+
+                // Calculate the total scroll space dedicated to the effect
+                const totalScrollSpace = scrollArea.clientHeight - viewportHeight;
+
+                // How far into the scroll area we are. 
+                // When rect.top is 0, the section starts.
+                // When rect.top is -totalScrollSpace, the section ends.
+                const scrollOffset = Math.max(0, -rect.top);
+
+                // Calculate progress as a value between 0 (start) and 1 (end)
+                // Math.min(1, ...) ensures the progress never exceeds 1
+                let progress = Math.min(1, scrollOffset / totalScrollSpace);
+                
+                // Ensure progress never goes below 0 (for scrolling up)
+                progress = Math.max(0, progress); 
+                
+                // Calculate the final scale value based on the progress
+                const currentScale = MIN_SCALE + (progress * SCALE_RANGE);
+                
+                // Apply the scale transform to the text element
+                // We keep the translate(-50%, -50%) to maintain center alignment
+                maskedText.style.transform = `translate(-50%, -50%) scale(${currentScale})`;
+            };
+
+            // Optimize for performance by using requestAnimationFrame
+            let isTicking = false;
+
+            const updateScale = () => {
+                if (!isTicking) {
+                    window.requestAnimationFrame(() => {
+                        animateOnScroll();
+                        isTicking = false;
+                    });
+                    isTicking = true;
+                }
+            };
+            
+            // Attach the optimized function to the scroll event
+            window.addEventListener('scroll', updateScale);
+
+            // Run once on load to set initial position
+            animateOnScroll();
+        });
+    </script>
+
+</body>
+</html>
